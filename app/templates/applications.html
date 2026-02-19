@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Applications — JobAssistAI{% endblock %}
+{% block page_title %}Application Tracker{% endblock %}
+
+{% block top_actions %}
+<div class="filter-bar">
+    <form method="GET" action="/applications" class="filter-form" id="apps-filter-form">
+        <select name="status" class="filter-select" id="filter-status">
+            <option value="">All Statuses</option>
+            <option value="saved" {% if status_filter=='saved' %}selected{% endif %}>Saved</option>
+            <option value="applied" {% if status_filter=='applied' %}selected{% endif %}>Applied</option>
+            <option value="interview" {% if status_filter=='interview' %}selected{% endif %}>Interview</option>
+            <option value="offer" {% if status_filter=='offer' %}selected{% endif %}>Offer</option>
+            <option value="rejected" {% if status_filter=='rejected' %}selected{% endif %}>Rejected</option>
+        </select>
+        <button type="submit" class="btn btn-sm" id="btn-filter-apps">Filter</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if applications %}
+<div class="table-card">
+    <table class="app-table" id="applications-table">
+        <thead>
+            <tr>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Approved</th>
+                <th>Follow-up</th>
+                <th>Updated</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app, job in applications %}
+            <tr id="app-row-{{ app.id }}">
+                <td class="td-company">{{ job.company }}</td>
+                <td class="td-role">{{ job.role }}</td>
+                <td>
+                    <select class="status-select status-{{ app.status }}" id="status-{{ app.id }}"
+                        onchange="updateStatus({{ app.id }}, this.value)">
+                        <option value="saved" {% if app.status=='saved' %}selected{% endif %}>Saved</option>
+                        <option value="applied" {% if app.status=='applied' %}selected{% endif %}>Applied</option>
+                        <option value="interview" {% if app.status=='interview' %}selected{% endif %}>Interview</option>
+                        <option value="offer" {% if app.status=='offer' %}selected{% endif %}>Offer</option>
+                        <option value="rejected" {% if app.status=='rejected' %}selected{% endif %}>Rejected</option>
+                    </select>
+                </td>
+                <td>
+                    {% if app.approved %}
+                    <span class="approved-badge">✅</span>
+                    {% else %}
+                    <span class="pending-badge">⏳</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if app.follow_up_date %}
+                    {{ app.follow_up_date.strftime('%b %d') }}
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td>{{ app.updated_at.strftime('%b %d, %Y') }}</td>
+                <td class="td-actions">
+                    <a href="/jobs/{{ job.id }}" class="btn btn-xs btn-outline" id="btn-view-job-{{ app.id }}">View
+                        Job</a>
+                    <a href="/review/{{ app.id }}" class="btn btn-xs btn-accent" id="btn-review-{{ app.id }}">Review</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <h3>No applications yet</h3>
+    <p>Browse jobs and save ones you're interested in to start tracking applications.</p>
+    <a href="/jobs" class="btn btn-primary">Browse Jobs</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function updateStatus(appId, status) {
+        try {
+            const resp = await fetch(`/api/applications/${appId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status }),
+            });
+            if (resp.ok) {
+                showToast(`Status updated to ${status}`, 'success');
+                // Update select styling
+                const select = document.getElementById(`status-${appId}`);
+                select.className = `status-select status-${status}`;
+            }
+        } catch (err) {
+            showToast('Failed to update status', 'error');
+        }
+    }
+</script>
+{% endblock %}

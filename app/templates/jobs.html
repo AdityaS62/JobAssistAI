@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Jobs — JobAssistAI{% endblock %}
+{% block page_title %}Job Listings{% endblock %}
+
+{% block top_actions %}
+<div class="filter-bar">
+    <form method="GET" action="/jobs" class="filter-form" id="jobs-filter-form">
+        <input type="text" name="keyword" placeholder="Search roles..." value="{{ keyword_filter }}"
+            class="filter-input" id="filter-keyword">
+        <select name="source" class="filter-select" id="filter-source">
+            <option value="">All Sources</option>
+            <option value="greenhouse" {% if source_filter=='greenhouse' %}selected{% endif %}>Greenhouse</option>
+            <option value="lever" {% if source_filter=='lever' %}selected{% endif %}>Lever</option>
+        </select>
+        <button type="submit" class="btn btn-sm" id="btn-filter">Filter</button>
+    </form>
+    <button class="btn btn-primary btn-sm" id="btn-fetch-jobs-page" onclick="fetchJobs()">🔍 Fetch Jobs</button>
+    <button class="btn btn-accent btn-sm" id="btn-match-jobs-page" onclick="matchJobs()">🧠 AI Match All</button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="jobs-grid">
+    {% if jobs %}
+    {% for job in jobs %}
+    <div class="job-card" id="job-card-{{ job.id }}">
+        <div class="job-card-header">
+            <div class="job-source-badge source-{{ job.source }}">{{ job.source }}</div>
+            {% if job.match_score is not none %}
+            <div
+                class="match-score {% if job.match_score >= 75 %}score-hot{% elif job.match_score >= 50 %}score-warm{% else %}score-cold{% endif %}">
+                <span class="score-value">{{ job.match_score|round(0)|int }}</span>
+                <span class="score-label">match</span>
+            </div>
+            {% endif %}
+        </div>
+        <h3 class="job-card-title">{{ job.role }}</h3>
+        <p class="job-card-company">{{ job.company }}</p>
+        <div class="job-card-meta">
+            <span>📍 {{ job.location or 'Remote' }}</span>
+            {% if job.posted_date %}
+            <span>📅 {{ job.posted_date }}</span>
+            {% endif %}
+        </div>
+        {% if job.skills %}
+        <div class="job-tags">
+            {% for skill in job.skills[:4] %}
+            <span class="tag">{{ skill }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="job-card-actions">
+            <a href="/jobs/{{ job.id }}" class="btn btn-sm btn-outline" id="btn-view-{{ job.id }}">View Details</a>
+            <button class="btn btn-sm btn-success" id="btn-save-{{ job.id }}"
+                onclick="saveJob({{ job.id }})">Save</button>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <h3>No jobs found</h3>
+        <p>Click "Fetch Jobs" to scan your configured sources, or adjust your filters.</p>
+        <button class="btn btn-primary" id="btn-fetch-empty" onclick="fetchJobs()">Fetch Jobs Now</button>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

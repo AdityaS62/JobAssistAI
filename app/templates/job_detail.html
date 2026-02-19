@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{{ job.role }} at {{ job.company }} — JobAssistAI{% endblock %}
+{% block page_title %}Job Details{% endblock %}
+
+{% block top_actions %}
+<a href="/jobs" class="btn btn-sm btn-outline">← Back to Jobs</a>
+{% endblock %}
+
+{% block content %}
+<div class="detail-layout">
+    <!-- Job Header Card -->
+    <div class="detail-header-card">
+        <div class="detail-header-top">
+            <div>
+                <h2 class="detail-title">{{ job.role }}</h2>
+                <p class="detail-company">{{ job.company }}</p>
+            </div>
+            {% if job.match_score is not none %}
+            <div
+                class="detail-score {% if job.match_score >= 75 %}score-hot{% elif job.match_score >= 50 %}score-warm{% else %}score-cold{% endif %}">
+                <span class="score-big">{{ job.match_score|round(0)|int }}%</span>
+                <span>Match</span>
+            </div>
+            {% endif %}
+        </div>
+        <div class="detail-meta-row">
+            <span class="detail-meta">📍 {{ job.location or 'Remote' }}</span>
+            <span class="detail-meta">📡 {{ job.source }}</span>
+            {% if job.posted_date %}
+            <span class="detail-meta">📅 {{ job.posted_date }}</span>
+            {% endif %}
+        </div>
+        <div class="detail-actions">
+            <a href="{{ job.apply_url }}" target="_blank" class="btn btn-primary" id="btn-apply-external">🔗 Apply on
+                Site</a>
+            {% if not application %}
+            <button class="btn btn-success" id="btn-save-job" onclick="saveJob({{ job.id }})">📋 Save
+                Application</button>
+            {% else %}
+            <span class="status-badge status-{{ application.status }}">{{ application.status|upper }}</span>
+            {% endif %}
+            <button class="btn btn-accent" id="btn-tailor" onclick="tailorResume({{ job.id }})">✨ Tailor Resume</button>
+            <button class="btn btn-secondary" id="btn-cover-letter" onclick="generateCoverLetter({{ job.id }})">📝 Cover
+                Letter</button>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <!-- Match Analysis -->
+        {% if job.match_details %}
+        <div class="section-card">
+            <h3 class="section-title">🎯 Match Analysis</h3>
+            {% if job.match_details.strong_matches %}
+            <div class="match-section">
+                <h4 class="match-label match-strong">✅ Strong Matches</h4>
+                <div class="match-tags">
+                    {% for m in job.match_details.strong_matches %}
+                    <span class="tag tag-success">{{ m }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if job.match_details.missing_skills %}
+            <div class="match-section">
+                <h4 class="match-label match-missing">⚠️ Skills to Develop</h4>
+                <div class="match-tags">
+                    {% for m in job.match_details.missing_skills %}
+                    <span class="tag tag-warning">{{ m }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Generated Content -->
+        {% if tailored_resume or cover_letter %}
+        <div class="section-card">
+            <h3 class="section-title">📑 Generated Content</h3>
+            {% if tailored_resume %}
+            <div class="generated-item">
+                <span>📄 Tailored Resume</span>
+                <div>
+                    <a href="/api/ai/download/{{ job.id }}/docx" class="btn btn-sm btn-outline"
+                        id="btn-download-docx">DOCX</a>
+                    <a href="/api/ai/download/{{ job.id }}/pdf" class="btn btn-sm btn-outline"
+                        id="btn-download-pdf">PDF</a>
+                </div>
+            </div>
+            {% endif %}
+            {% if cover_letter %}
+            <div class="generated-item">
+                <span>📝 Cover Letter</span>
+                <button class="btn btn-sm btn-outline" id="btn-toggle-cl"
+                    onclick="toggleSection('cl-preview')">Preview</button>
+            </div>
+            <div class="preview-content hidden" id="cl-preview">
+                <pre class="preview-text">{{ cover_letter.content }}</pre>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Job Description -->
+        <div class="section-card full-width">
+            <h3 class="section-title">📋 Job Description</h3>
+            <div class="job-description">
+                {{ job.description|replace('\n', '<br>')|safe }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleSection(id) {
+        const el = document.getElementById(id);
+        el.classList.toggle('hidden');
+    }
+</script>
+{% endblock %}

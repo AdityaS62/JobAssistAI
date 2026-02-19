@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Job Acquisition Assistant{% endblock %}</title>
+    <meta name="description" content="Personal AI-powered Job Acquisition Assistant">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">⚡</span>
+                    <span class="logo-text">JobAssist<span class="logo-accent">AI</span></span>
+                </div>
+            </div>
+            <ul class="nav-links">
+                <li>
+                    <a href="/" class="nav-link {% if page == 'dashboard' %}active{% endif %}" id="nav-dashboard">
+                        <span class="nav-icon">📊</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/jobs" class="nav-link {% if page == 'jobs' %}active{% endif %}" id="nav-jobs">
+                        <span class="nav-icon">💼</span>
+                        <span>Jobs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/resume" class="nav-link {% if page == 'resume' %}active{% endif %}" id="nav-resume">
+                        <span class="nav-icon">📄</span>
+                        <span>Resume</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/applications" class="nav-link {% if page == 'applications' %}active{% endif %}" id="nav-applications">
+                        <span class="nav-icon">📋</span>
+                        <span>Applications</span>
+                    </a>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="sidebar-badge">🔒 Private Tool</div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                <div class="top-bar-actions">
+                    {% block top_actions %}{% endblock %}
+                </div>
+            </header>
+            <div class="content-area">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="/static/js/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

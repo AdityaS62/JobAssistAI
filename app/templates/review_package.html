@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Review Application — JobAssistAI{% endblock %}
+{% block page_title %}Review Application Package{% endblock %}
+
+{% block top_actions %}
+<a href="/applications" class="btn btn-sm btn-outline">← Back to Applications</a>
+{% endblock %}
+
+{% block content %}
+<div class="review-layout">
+    <!-- Application Info -->
+    <div class="review-header-card">
+        <div class="review-header-info">
+            <h2>{{ job.role }}</h2>
+            <p class="review-company">{{ job.company }}</p>
+            <div class="review-meta">
+                <span class="status-badge status-{{ application.status }}">{{ application.status|upper }}</span>
+                {% if application.approved %}
+                <span class="approved-badge-lg">✅ Approved</span>
+                {% endif %}
+            </div>
+        </div>
+        {% if not application.approved %}
+        <button class="btn btn-primary btn-lg" id="btn-approve" onclick="approveApplication({{ application.id }})">
+            ✅ Approve & Mark Applied
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Warning Banner -->
+    {% if not application.approved %}
+    <div class="warning-banner" id="approval-warning">
+        <span class="warning-icon">⚠️</span>
+        <div>
+            <strong>Human Approval Required</strong>
+            <p>Review all materials below before approving. Once approved, the status will change to "Applied". You must
+                manually submit the application on the company's website.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Tailored Resume -->
+    <div class="section-card">
+        <h3 class="section-title">📄 Tailored Resume</h3>
+        {% if tailored_resume %}
+        <div class="content-preview">
+            {% if tailored_resume.content_json.summary %}
+            <div class="preview-section">
+                <h4>Professional Summary</h4>
+                <p>{{ tailored_resume.content_json.summary }}</p>
+            </div>
+            {% endif %}
+
+            {% if tailored_resume.content_json.skills %}
+            <div class="preview-section">
+                <h4>Skills</h4>
+                <div class="tag-cloud">
+                    {% for skill in tailored_resume.content_json.skills %}
+                    <span class="tag tag-skill">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if tailored_resume.content_json.experience %}
+            <div class="preview-section">
+                <h4>Experience</h4>
+                {% for exp in tailored_resume.content_json.experience %}
+                <div class="experience-item">
+                    <strong>{{ exp.title }}</strong> — {{ exp.company }}
+                    <div class="exp-duration">{{ exp.duration }}</div>
+                    <ul class="exp-bullets">
+                        {% for h in exp.highlights %}
+                        <li>{{ h }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if tailored_resume.content_json.projects %}
+            <div class="preview-section">
+                <h4>Projects</h4>
+                {% for proj in tailored_resume.content_json.projects %}
+                <div class="project-item">
+                    <strong>{{ proj.name }}</strong>
+                    <p>{{ proj.description }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        <div class="download-row">
+            <a href="/api/ai/download/{{ job.id }}/docx" class="btn btn-sm btn-outline" id="btn-dl-docx">⬇️ Download
+                DOCX</a>
+            <a href="/api/ai/download/{{ job.id }}/pdf" class="btn btn-sm btn-outline" id="btn-dl-pdf">⬇️ Download
+                PDF</a>
+        </div>
+        {% else %}
+        <div class="empty-inline">
+            <p>No tailored resume generated yet.</p>
+            <button class="btn btn-sm btn-accent" id="btn-gen-resume" onclick="tailorResume({{ job.id }})">✨ Generate
+                Now</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Cover Letter -->
+    <div class="section-card">
+        <h3 class="section-title">📝 Cover Letter</h3>
+        {% if cover_letter %}
+        <div class="content-preview">
+            <pre class="preview-text">{{ cover_letter.content }}</pre>
+        </div>
+        {% else %}
+        <div class="empty-inline">
+            <p>No cover letter generated yet.</p>
+            <button class="btn btn-sm btn-secondary" id="btn-gen-cl" onclick="generateCoverLetter({{ job.id }})">📝
+                Generate Now</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Cold Email -->
+    <div class="section-card">
+        <h3 class="section-title">📧 Cold Email</h3>
+        <div class="email-gen-actions">
+            <button class="btn btn-sm btn-outline" id="btn-email-recruiter"
+                onclick="generateEmail({{ job.id }}, '{{ job.company }}', '{{ job.role }}', 'recruiter')">Recruiter
+                Email</button>
+            <button class="btn btn-sm btn-outline" id="btn-email-hm"
+                onclick="generateEmail({{ job.id }}, '{{ job.company }}', '{{ job.role }}', 'hiring_manager')">Hiring
+                Manager Email</button>
+            <button class="btn btn-sm btn-outline" id="btn-email-followup"
+                onclick="generateEmail({{ job.id }}, '{{ job.company }}', '{{ job.role }}', 'follow_up')">Follow-up
+                Email</button>
+        </div>
+        <div class="email-preview hidden" id="email-preview">
+            <div class="email-field">
+                <label>Subject:</label>
+                <p id="email-subject"></p>
+            </div>
+            <div class="email-field">
+                <label>Body:</label>
+                <pre id="email-body"></pre>
+            </div>
+            <div class="email-field">
+                <label>Signature:</label>
+                <pre id="email-signature"></pre>
+            </div>
+            <button class="btn btn-sm btn-outline" id="btn-copy-email" onclick="copyEmail()">📋 Copy to
+                Clipboard</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function approveApplication(appId) {
+        if (!confirm('Are you sure you want to approve this application and mark it as applied?')) return;
+        try {
+            const resp = await fetch(`/api/applications/${appId}/approve`, { method: 'POST' });
+            if (resp.ok) {
+                showToast('Application approved! Status: Applied', 'success');
+                setTimeout(() => location.reload(), 1000);
+            }
+        } catch (err) {
+            showToast('Approval failed', 'error');
+        }
+    }
+
+    async function generateEmail(jobId, company, role, emailType) {
+        showToast('Generating email...', 'info');
+        try {
+            const resp = await fetch(`/api/ai/cold-email/${jobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ company, role, key_projects: [], email_type: emailType }),
+            });
+            if (!resp.ok) throw new Error('Generation failed');
+            const data = await resp.json();
+
+            document.getElementById('email-subject').textContent = data.subject;
+            document.getElementById('email-body').textContent = data.body;
+            document.getElementById('email-signature').textContent = data.signature;
+            document.getElementById('email-preview').classList.remove('hidden');
+
+            showToast('Email generated!', 'success');
+        } catch (err) {
+            showToast('Failed: ' + err.message, 'error');
+        }
+    }
+
+    function copyEmail() {
+        const subject = document.getElementById('email-subject').textContent;
+        const body = document.getElementById('email-body').textContent;
+        const sig = document.getElementById('email-signature').textContent;
+        navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}\n\n${sig}`);
+        showToast('Email copied to clipboard!', 'success');
+    }
+</script>
+{% endblock %}

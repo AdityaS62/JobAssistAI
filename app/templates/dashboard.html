@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — JobAssistAI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card stat-primary">
+        <div class="stat-icon">💼</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ total_jobs }}</span>
+            <span class="stat-label">Jobs Found</span>
+        </div>
+    </div>
+    <div class="stat-card stat-info-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ saved }}</span>
+            <span class="stat-label">Saved</span>
+        </div>
+    </div>
+    <div class="stat-card stat-success">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ applied }}</span>
+            <span class="stat-label">Applied</span>
+        </div>
+    </div>
+    <div class="stat-card stat-warning">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ interviews }}</span>
+            <span class="stat-label">Interviews</span>
+        </div>
+    </div>
+    <div class="stat-card stat-accent">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ offers }}</span>
+            <span class="stat-label">Offers</span>
+        </div>
+    </div>
+    <div class="stat-card stat-neutral">
+        <div class="stat-icon">📈</div>
+        <div class="stat-info">
+            <span class="stat-value">{{ response_rate }}%</span>
+            <span class="stat-label">Response Rate</span>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-card">
+    <h2 class="section-title">⚡ Quick Actions</h2>
+    <div class="quick-actions">
+        {% if not has_resume %}
+        <a href="/resume" class="action-btn action-upload" id="btn-upload-resume">
+            <span class="action-icon">📄</span>
+            <span>Upload Resume</span>
+            <span class="action-hint">Start here</span>
+        </a>
+        {% endif %}
+        <button class="action-btn action-fetch" id="btn-fetch-jobs" onclick="fetchJobs()">
+            <span class="action-icon">🔍</span>
+            <span>Fetch Jobs</span>
+            <span class="action-hint">Scan sources</span>
+        </button>
+        <button class="action-btn action-match" id="btn-match-jobs" onclick="matchJobs()">
+            <span class="action-icon">🧠</span>
+            <span>AI Match</span>
+            <span class="action-hint">Score all jobs</span>
+        </button>
+        <a href="/jobs" class="action-btn action-browse">
+            <span class="action-icon">💼</span>
+            <span>Browse Jobs</span>
+            <span class="action-hint">{{ total_jobs }} available</span>
+        </a>
+    </div>
+</div>
+
+<!-- Top Matched Jobs -->
+{% if recent_jobs %}
+<div class="section-card">
+    <h2 class="section-title">🔥 Top Matched Jobs</h2>
+    <div class="job-preview-list">
+        {% for job in recent_jobs %}
+        <a href="/jobs/{{ job.id }}" class="job-preview-card" id="job-preview-{{ job.id }}">
+            <div class="job-preview-header">
+                <span class="job-company">{{ job.company }}</span>
+                {% if job.match_score is not none %}
+                <span
+                    class="match-badge {% if job.match_score >= 75 %}badge-hot{% elif job.match_score >= 50 %}badge-warm{% else %}badge-cold{% endif %}">
+                    {{ job.match_score|round(0)|int }}%
+                </span>
+                {% else %}
+                <span class="match-badge badge-unscored">—</span>
+                {% endif %}
+            </div>
+            <h3 class="job-role">{{ job.role }}</h3>
+            <div class="job-meta">
+                <span>📍 {{ job.location or 'Remote' }}</span>
+                <span>📡 {{ job.source }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

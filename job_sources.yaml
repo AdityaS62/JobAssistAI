@@ -1,0 +1,38 @@
+# Job Sources Configuration
+# Add companies and keywords to customize your job search
+
+greenhouse:
+  companies:
+    - airbnb
+    - figma
+    - notion
+    - stripe
+    - discord
+    - gitlab
+    - hashicorp
+    - cloudflare
+    - datadog
+    - cockroachlabs
+  keywords:
+    - software engineer
+    - backend engineer
+    - full stack
+    - python
+    - developer
+
+lever:
+  companies:
+    - netflix
+    - rivian
+    - anduril
+    - nuro
+    - lacework
+    - verkada
+    - devoted-health
+    - benchling
+  keywords:
+    - software engineer
+    - backend
+    - full stack
+    - python
+    - developer

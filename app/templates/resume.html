@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Resume — JobAssistAI{% endblock %}
+{% block page_title %}Resume Management{% endblock %}
+
+{% block content %}
+<!-- Upload Section -->
+<div class="section-card">
+    <h2 class="section-title">📤 Upload Resume</h2>
+    <form id="resume-upload-form" class="upload-form" enctype="multipart/form-data">
+        <div class="upload-area" id="upload-area">
+            <div class="upload-icon">📄</div>
+            <p class="upload-text">Drag & drop your resume, or <label for="resume-file"
+                    class="upload-link">browse</label></p>
+            <p class="upload-hint">Supports PDF and DOCX files</p>
+            <input type="file" id="resume-file" name="file" accept=".pdf,.docx,.doc" hidden>
+        </div>
+        <div class="upload-progress hidden" id="upload-progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <p class="progress-text" id="progress-text">Uploading & parsing with AI...</p>
+        </div>
+    </form>
+</div>
+
+<!-- Parsed Resumes -->
+{% if resumes %}
+{% for resume in resumes %}
+<div class="section-card" id="resume-card-{{ resume.id }}">
+    <div class="resume-header">
+        <div>
+            <h2 class="section-title">📋 {{ resume.filename }}</h2>
+            <p class="resume-date">Uploaded: {{ resume.uploaded_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
+        </div>
+        <button class="btn btn-sm btn-danger" id="btn-delete-resume-{{ resume.id }}"
+            onclick="deleteResume({{ resume.id }})">🗑️ Delete</button>
+    </div>
+
+    {% if resume.skills %}
+    <div class="resume-section">
+        <h3 class="subsection-title">🛠️ Skills</h3>
+        <div class="tag-cloud">
+            {% for skill in resume.skills %}
+            <span class="tag tag-skill">{{ skill }}</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if resume.experience %}
+    <div class="resume-section">
+        <h3 class="subsection-title">💼 Experience</h3>
+        {% for exp in resume.experience %}
+        <div class="experience-item">
+            <div class="exp-header">
+                <strong>{{ exp.title }}</strong> — {{ exp.company }}
+            </div>
+            <div class="exp-duration">{{ exp.duration }}</div>
+            {% if exp.highlights %}
+            <ul class="exp-bullets">
+                {% for h in exp.highlights %}
+                <li>{{ h }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume.projects %}
+    <div class="resume-section">
+        <h3 class="subsection-title">🚀 Projects</h3>
+        {% for proj in resume.projects %}
+        <div class="project-item">
+            <strong>{{ proj.name }}</strong>
+            <p>{{ proj.description }}</p>
+            {% if proj.technologies %}
+            <div class="tag-cloud">
+                {% for tech in proj.technologies %}
+                <span class="tag tag-tech">{{ tech }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if resume.keywords %}
+    <div class="resume-section">
+        <h3 class="subsection-title">🔑 Keywords</h3>
+        <div class="tag-cloud">
+            {% for kw in resume.keywords %}
+            <span class="tag">{{ kw }}</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">📄</div>
+    <h3>No resume uploaded yet</h3>
+    <p>Upload your resume to get started with AI job matching and tailoring.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Drag and drop
+    const uploadArea = document.getElementById('upload-area');
+    const fileInput = document.getElementById('resume-file');
+
+    uploadArea.addEventListener('click', () => fileInput.click());
+
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('drag-over');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('drag-over');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            uploadResume(e.dataTransfer.files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            uploadResume(e.target.files[0]);
+        }
+    });
+
+    async function uploadResume(file) {
+        const progress = document.getElementById('upload-progress');
+        const progressText = document.getElementById('progress-text');
+        const progressFill = document.getElementById('progress-fill');
+
+        progress.classList.remove('hidden');
+        progressFill.style.width = '30%';
+        progressText.textContent = 'Uploading file...';
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            progressFill.style.width = '60%';
+            progressText.textContent = 'Parsing with AI... This may take a moment.';
+
+            const resp = await fetch('/api/resume/upload', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.detail || 'Upload failed');
+            }
+
+            progressFill.style.width = '100%';
+            progressText.textContent = 'Done! Refreshing...';
+            showToast('Resume uploaded and parsed successfully!', 'success');
+            setTimeout(() => location.reload(), 1000);
+
+        } catch (err) {
+            progressText.textContent = 'Error: ' + err.message;
+            progressFill.style.width = '100%';
+            progressFill.classList.add('progress-error');
+            showToast('Upload failed: ' + err.message, 'error');
+        }
+    }
+
+    async function deleteResume(id) {
+        if (!confirm('Delete this resume?')) return;
+        try {
+            const resp = await fetch(`/api/resume/${id}`, { method: 'DELETE' });
+            if (resp.ok) {
+                document.getElementById(`resume-card-${id}`).remove();
+                showToast('Resume deleted', 'info');
+            }
+        } catch (err) {
+            showToast('Failed to delete', 'error');
+        }
+    }
+</script>
+{% endblock %}
